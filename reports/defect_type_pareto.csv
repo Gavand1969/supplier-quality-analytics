@@ -1,0 +1,8 @@
+defect_type,lots,copq_usd,pct_of_defective_lots,cum_pct_lots,pct_of_defect_copq
+Dimensional out-of-spec,1260,24384745.95,27.2,27.2,28.7
+Surface finish defect,809,13759140.38,17.5,44.7,16.2
+Damage in transit,734,12946280.59,15.8,60.5,15.2
+Functional test failure,563,8288879.01,12.1,72.6,9.7
+Material certification missing,469,11080443.459999999,10.1,82.7,13.0
+Wrong part shipped,423,9836998.42,9.1,91.8,11.6
+Contamination / cleanliness,376,4755282.79,8.1,99.9,5.6
