@@ -1,5 +1,6 @@
 # Supplier Quality Analytics
 
+[![CI](https://github.com/Gavand1969/supplier-quality-analytics/actions/workflows/ci.yml/badge.svg)](https://github.com/Gavand1969/supplier-quality-analytics/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)](#)
 [![pandas](https://img.shields.io/badge/pandas-data-150458?logo=pandas&logoColor=white)](#)
 [![matplotlib](https://img.shields.io/badge/matplotlib-charts-11557C)](#)
@@ -29,12 +30,13 @@ Sample run on the included synthetic dataset (24 months, Jan 2024 → Dec 2025):
 | Metric | Value |
 |---|---|
 | Inspection lots analyzed | 4,800 |
-| Total supplier spend | ~$680M (synthetic) |
-| Total Cost of Poor Quality (COPQ) | **$85.05M** |
+| Total supplier spend (synthetic) | $717.5M |
+| Total Cost of Poor Quality (COPQ) | **$85.05M** (11.85% of spend) |
 | Share of COPQ from scrap alone | **64.3%** |
 | Worst supplier (composite index) | Granite Gasket Group — 51,920 PPM, 76.4% on-time |
 | Best supplier (composite index) | Ironclad Fasteners — 7,445 PPM, 97.9% on-time |
 | Worst category by defect PPM | Sensors (30,133 PPM) |
+| Top defect mode | Dimensional out-of-spec — 27.2% of defective lots |
 
 ---
 
@@ -63,7 +65,16 @@ deteriorating mid-year before recovering.
 Classic 80/20: the red cumulative line crosses 80% well before the 10th
 supplier. That's the focus list for the quality manager.
 
-### 4. Disposition mix over time
+### 4. Defect-mode Pareto — what's actually failing
+
+![Defect Type Pareto](reports/charts/defect_type_pareto.png)
+
+Three failure modes — dimensional, surface finish, and damage in transit —
+account for ~60% of all defective lots. That points the corrective-action
+team at metrology, supplier process control, and packaging *before* they
+spend time chasing one-offs.
+
+### 5. Disposition mix over time
 
 ![Disposition Mix](reports/charts/disposition_mix.png)
 
@@ -92,11 +103,16 @@ reports/
 ├── monthly_defect_trend.csv
 ├── category_summary.csv
 ├── copq_summary.csv
+├── defect_type_pareto.csv
 └── charts/
     ├── supplier_scorecard.png
     ├── defect_trend.png
     ├── copq_pareto.png
+    ├── defect_type_pareto.png
     └── disposition_mix.png
+
+tests/
+└── test_analytics.py    # 12 tests on COPQ math, PPM, scorecard, Pareto
 ```
 
 ---
@@ -110,22 +126,30 @@ pip install -r requirements.txt
 
 python src/generate_data.py   # writes data/incoming_inspections.csv
 python src/analyze.py         # writes reports/ and reports/charts/
+
+# Optional: run the test suite (covers COPQ math, PPM, scorecard, Pareto)
+pip install pytest
+pytest tests/
 ```
 
 The analysis is deterministic (seeded RNG) — re-runs produce the same numbers
-so reports are reproducible.
+so reports are reproducible. CI runs the full pipeline plus the test suite on
+every push across Python 3.10 / 3.11 / 3.12.
 
 ---
 
 ## Methodology notes
 
-**Composite scorecard index.** Two metrics, normalized 0–1 and weighted:
+**Composite scorecard index.** Two metrics, min-max normalized across the
+supplier panel to 0–1, then weighted:
 
 ```
-score = 0.60 × (1 − defect_rate_ppm / max_ppm)
-      + 0.40 × on_time_rate_normalized
+ppm_norm    = 1 − defect_rate_ppm / max(defect_rate_ppm)
+ontime_norm = (on_time_rate − min) / (max − min)
+score       = 0.60 × ppm_norm + 0.40 × ontime_norm
 ```
 
+The index is *relative* — the worst panel member gets 0 and the best gets ~1.
 The 60/40 split reflects that quality failures cost more than delivery
 failures in an automotive aftermarket setting — scrap or a safety recall
 dwarfs a late shipment.
@@ -154,10 +178,20 @@ Quality Engineer, and Continuous Improvement** roles:
 
 - Translating raw transactional data into operator-ready scorecards
 - COPQ accounting and Pareto-driven prioritization (LEAN / Six Sigma toolkit)
-- Defect-rate trending and severity-weighted dispositioning
-- Building reproducible, version-controlled analytics — not one-off Excel files
+- Defect-rate trending, defect-mode Pareto, severity-weighted dispositioning
+- Building reproducible, version-controlled, **tested** analytics — not one-off
+  Excel files (12 unit tests + CI on three Python versions)
 - Communicating numbers visually: every chart is one slide on a Monday
   morning ops review
+
+### Resume-ready impact
+
+> Built a Python pipeline that turns 4,800 incoming-inspection lots into a
+> one-page weekly supplier scorecard and identifies the **top 3 suppliers
+> driving 80% of $85M in cost of poor quality**. Quantified COPQ at 11.85%
+> of spend, separated scrap (64%) from rework / return, and produced a defect
+> Pareto pointing corrective action at three failure modes responsible for
+> 60% of defective lots. Reproducible, unit-tested, CI-validated.
 
 ---
 

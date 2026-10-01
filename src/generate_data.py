@@ -22,6 +22,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_OUT = ROOT / "data"
+
 RNG = np.random.default_rng(42)
 
 SUPPLIERS = [
@@ -86,7 +89,7 @@ def _supplier_drift(month_idx: int, supplier_idx: int) -> float:
     return seasonal + drift
 
 
-def generate(n_lots: int = 4800, out_dir: Path = Path("data")) -> pd.DataFrame:
+def generate(n_lots: int = 4800, out_dir: Path = DEFAULT_OUT) -> pd.DataFrame:
     rows = []
     for lot_id in range(1, n_lots + 1):
         month_offset = RNG.integers(0, MONTHS)
@@ -171,7 +174,10 @@ def generate(n_lots: int = 4800, out_dir: Path = Path("data")) -> pd.DataFrame:
             "copq_usd": round(copq, 2),
         })
 
-    df = pd.DataFrame(rows).sort_values("received_date").reset_index(drop=True)
+    # Stable sort on (date, lot_id) so re-runs produce byte-identical CSV.
+    df = (pd.DataFrame(rows)
+            .sort_values(["received_date", "lot_id"], kind="mergesort")
+            .reset_index(drop=True))
     out_dir.mkdir(parents=True, exist_ok=True)
     out_path = out_dir / "incoming_inspections.csv"
     df.to_csv(out_path, index=False)
@@ -182,6 +188,6 @@ def generate(n_lots: int = 4800, out_dir: Path = Path("data")) -> pd.DataFrame:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--n", type=int, default=4800)
-    parser.add_argument("--out", type=Path, default=Path("data"))
+    parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     args = parser.parse_args()
     generate(args.n, args.out)
